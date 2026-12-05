@@ -1,13 +1,10 @@
 import csv
 import os
-
 import sys
 import time
-
 base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(base, "2D_Engine"))
 sys.path.insert(0, os.path.join(base, "algorithms"))
-
 sys.path.insert(0, base)
 
 from connect4_engine import ConnectFour, YELLOW, RED
@@ -17,8 +14,8 @@ from mcts import MCTSAgent, SearchTimeout
 TIME_LIMIT = 30 * 60
 DEPTHS = [2, 6, 10]
 SIMULATIONS = [100, 1000, 2000]
-MCTS_GAMES = 5
-FINAL_GAMES = 10
+MCTS_GAMES = 20
+FINAL_GAMES = 20
 
 rows = []
 
@@ -60,7 +57,6 @@ def play_game(experiment, yellow, red):
         "moves": len(game.history),
         "game_time": round(time.perf_counter() - start, 3),
         "yellow_time": round(times[0], 3),
-      
         "red_time": round(times[1], 3),
         "yellow_avg_move": round(times[0] / max(moves[0], 1), 4),
         "red_avg_move": round(times[1] / max(moves[1], 1), 4),
@@ -78,9 +74,7 @@ def points(name, games):
             if name in (g["yellow"], g["red"]):
                 total += 0.5
         elif g["winner"] == "Yellow" and g["yellow"] == name:
-
-        
-            total = total+  1
+            total += 1
         elif g["winner"] == "Red" and g["red"] == name:
             total += 1
     return total
@@ -96,27 +90,18 @@ def experiment_a():
         for d2 in DEPTHS:
             games.append(play_game("A", AlphaBetaAgent(d1), AlphaBetaAgent(d2)))
     return games
-
-
 def experiment_b():
     games = []
     seed = 0
     for s1 in SIMULATIONS:
         for s2 in SIMULATIONS:
             for i in range(MCTS_GAMES):
-                      seed += 1
+                seed += 1
                 games.append(play_game("B", MCTSAgent(s1, seed=seed), MCTSAgent(s2, seed=seed + 1000)))
-
-
-  
     return games
 
 
-
-
 def experiment_c(depth, sims):
-
-  
     for i in range(FINAL_GAMES):
         if i % 2 == 0:
             play_game("C", AlphaBetaAgent(depth), MCTSAgent(sims, seed=i))
@@ -126,57 +111,47 @@ def experiment_c(depth, sims):
 
 def summary():
     print("\nSummary")
-    print(f"{'experiment':<11}{'agent':<18}{'games':>6}{'wins':>6}
-    {'draws':>6}{'losses':>7}{'avg move (s)':>14}")
+    print(f"{'experiment':<11}{'agent':<18}{'games':>6}{'wins':>6}{'draws':>6}{'losses':>7}{'avg move (s)':>14}")
     keys = []
-
-  
-            for r in rows:
-                for side in ("yellow", "red"):
-                    if (r["experiment"], r[side]) not in keys:
-                        keys.append((r["experiment"], r[side]))
-        for exp, name in keys:
-
-          
-            played = wins = draws = 0
-            move_times = []
-            for r in rows:
-                if r["experiment"] != exp:
-
-              
+    for r in rows:
+        for side in ("yellow", "red"):
+            if (r["experiment"], r[side]) not in keys:
+                keys.append((r["experiment"], r[side]))
+    for exp, name in keys:
+        played = wins = draws = 0
+        move_times = []
+        for r in rows:
+            if r["experiment"] != exp:
                 continue
             for side, color in (("yellow", "Yellow"), ("red", "Red")):
                 if r[side] == name:
                     played += 1
-
-                  
                     move_times.append(r[side + "_avg_move"])
-                        if r["winner"] == color:
-                            wins += 1
-                        elif r["winner"] == "Draw":
-                            draws += 1
+                    if r["winner"] == color:
+                        wins += 1
+                    elif r["winner"] == "Draw":
+                        draws += 1
         avg = sum(move_times) / len(move_times)
         print(f"{exp:<11}{name:<18}{played:>6}{wins:>6}{draws:>6}{played - wins - draws:>7}{avg:>14.4f}")
-
-
 def main():
-      games_a = experiment_a()
-      games_b = experiment_b()
-      best_ab = best([f"AlphaBeta(k={d})" for d in DEPTHS], games_a)
-      best_mcts = best([f"MCTS(s={s})" for s in SIMULATIONS], games_b)
-      print(f"\nBest Alpha-Beta: {best_ab}")
-    print()
-      print(f"Best MCTS: {best_mcts}\n")
+    games_a = experiment_a()
+    games_b = experiment_b()
+    best_ab = best([f"AlphaBeta(k={d})" for d in DEPTHS], games_a)
+    best_mcts = best([f"MCTS(s={s})" for s in SIMULATIONS], games_b)
+    print(f"\nBest Alpha-Beta: {best_ab}")
+    print(f"Best MCTS: {best_mcts}\n")
     depth = int(best_ab.split("=")[1].rstrip(")"))
-      sims = int(best_mcts.split("=")[1].rstrip(")"))
-      experiment_c(depth, sims)
-  
-      summary()
+    sims = int(best_mcts.split("=")[1].rstrip(")"))
+    experiment_c(depth, sims)
 
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results.csv")
+    summary()
+
+    out_dir = os.path.join(base, "results")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "results.csv")
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=rows[0].keys())
-          writer.writeheader()
+        writer.writeheader()
         writer.writerows(rows)
     print(f"\nSaved {path}")
 if __name__ == "__main__":
