@@ -1,40 +1,20 @@
 
-"""
-Connect Four Game Engine (6 x 7) - CS1360 Artificial Intelligence Term Project
-
-State space representation
---------------------------
-    board[row][col]   a 6 x 7 matrix (list of lists), row 0 = BOTTOM row not top
-    height[col]       number of tokens already in each column (= next free row)
-    turn              player to move: YELLOW (MAX) or RED (MIN)
-    history           list of the columns played so far (used by undo)
-
-Players:  YELLOW = 0 (MAX, moves first),  RED = 1 (MIN),  EMPTY = -1
-Columns are numbered 0..6 (left to right).
-
-Public API (used by the Alpha-Beta agent, the MCTS agent and the game modes):
-    legal_moves()  play(col)  undo()  copy()  is_terminal()  winner()
-    is_draw()  result()  grid()  key()  display()  reset()
-"""
 from numbers import Integral
 
 ROWS = 6
 COLS = 7
-YELLOW = 0  # MAX
-RED = 1     # MIN
+YELLOW = 0  
+RED = 1     
 EMPTY = -1
 
-# Centre-first move ordering: lets Alpha-Beta prune much more.
 MOVE_ORDER = (3, 2, 4, 1, 5, 0, 6)
 
 SYMBOLS = {YELLOW: "Y", RED: "R", EMPTY: "."}
-DIRECTIONS = ((0, 1), (1, 0), (1, 1), (1, -1))  # horizontal, vertical, 2 diagonals
+DIRECTIONS = ((0, 1), (1, 0), (1, 1), (1, -1))  
 
 
 class ConnectFour:
-    # ------------------------------------------------------------------
-    # Board initialization
-    # ------------------------------------------------------------------
+
     def __init__(self):
         self.reset()
 
@@ -43,10 +23,9 @@ class ConnectFour:
         self.height = [0] * COLS
         self.turn = YELLOW
         self.history = []
+        
 
-    # ------------------------------------------------------------------
-    # Legal move generation
-    # ------------------------------------------------------------------
+   
     def _column_open(self, col):
         """col is a real integer in 0..6 and the column is not full."""
         if isinstance(col, bool) or not isinstance(col, Integral):
@@ -63,16 +42,16 @@ class ConnectFour:
             return []
         return [c for c in MOVE_ORDER if self.height[c] < ROWS]
 
-    # ------------------------------------------------------------------
-    # Making / undoing a move (undo avoids copying the board during search)
-    # ------------------------------------------------------------------
+
+
+    
     def play(self, col):
         if self.is_terminal():
             raise ValueError("Game is already over; no more moves allowed")
         if not self._column_open(col):
             raise ValueError(f"Illegal move: {col!r}")
         col = int(col)
-        self.board[self.height[col]][col] = self.turn  # token falls to lowest free row
+        self.board[self.height[col]][col] = self.turn  
         self.height[col] += 1
         self.history.append(col)
         self.turn ^= 1
@@ -93,19 +72,18 @@ class ConnectFour:
         g.history = self.history[:]
         return g
 
-    # ------------------------------------------------------------------
-    # Terminal test
-    # ------------------------------------------------------------------
+
+
+    
     def last_move_wins(self):
-        """Does the token just played complete 4 in a row?  Only lines through
-        the last token are checked (a win can only be created by the last move)."""
+       
         col = self.history[-1]
         row = self.height[col] - 1
         player = self.board[row][col]
         b = self.board
         for dr, dc in DIRECTIONS:
             count = 1
-            for sign in (1, -1):               # walk both ways along the line
+            for sign in (1, -1):              
                 r = row + sign * dr
                 c = col + sign * dc
                 while 0 <= r < ROWS and 0 <= c < COLS and b[r][c] == player:
@@ -118,8 +96,8 @@ class ConnectFour:
 
     def winner(self):
         """YELLOW, RED, or None."""
-        if self.history and self.last_move_wins(): # if history has values in its list
-            return 1- self.turn               # Determines the player who last played
+        if self.history and self.last_move_wins(): 
+            return 1- self.turn               
         return None
 
 
@@ -140,9 +118,8 @@ class ConnectFour:
             return -1
         return 0 if len(self.history) == ROWS * COLS else None
 
-    # ------------------------------------------------------------------
-    # Helpers for teammates (heuristic / hashing / display)
-    # ------------------------------------------------------------------
+
+    
     def cell(self, row, col): 
         """row 0 = bottom. Returns YELLOW, RED or EMPTY in chosen row, col."""
         return self.board[row][col]
@@ -153,11 +130,10 @@ class ConnectFour:
 
     def key(self):
         """Hashable key of the position (for transposition tables / MCTS)."""
-        return tuple(tuple(r) for r in self.board) # transform lists in board to tuple then the board itself to tuple
+        return tuple(tuple(r) for r in self.board)
 
-    # ------------------------------------------------------------------
-    # Board display
-    # ------------------------------------------------------------------
+
+    
     def display(self):
         lines = [" ".join(SYMBOLS[v] for v in row) for row in self.grid()]
         lines.append("-------------")
@@ -168,7 +144,7 @@ class ConnectFour:
 
 
 if __name__ == "__main__":
-    # Normal demo to show the board and when someone wins.
+    
     g = ConnectFour()
     for m in (3, 3, 4, 4, 5, 5, 2):
         g.play(m)
