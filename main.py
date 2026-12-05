@@ -15,7 +15,7 @@ from mcts import MCTSAgent
 
 def pick_agent(label):
     print(f"\n{label}:")
-  print()
+    print()
     print("1) Alpha-Beta")
     print("2) MCTS")
     choice = input("Choose: ").strip()
@@ -39,13 +39,10 @@ def play(players):
     game.display()
     while not game.is_terminal():
         player = players[game.turn]
-
-      
         name = "Yellow" if game.turn == YELLOW else "Red"
         if player is None:
             move = human_move(game)
         else:
-//
             start = time.perf_counter()
             move = player.choose_move(game)
             print(f"{name} ({player.name}) plays {move} in {time.perf_counter() - start:.2f}s")
@@ -53,13 +50,14 @@ def play(players):
         print()
         game.display()
 
-  winner = game.winner()
+    winner = game.winner()
     if winner == YELLOW:
         print("\nYellow wins!")
     elif winner == RED:
         print("\nRed wins!")
     else:
         print("\nDraw!")
+
 
 def main():
     print("Connect Four")
@@ -72,11 +70,13 @@ def main():
         red = pick_agent("Red AI")
         play([yellow, red])
     else:
-      ai = pick_agent("AI opponent")
+        ai = pick_agent("AI opponent")
         first = input("\nDo you want to play first? (y/n): ").strip().lower()
         if first == "y":
             play([None, ai])
         else:
             play([ai, None])
+
+
 if __name__ == "__main__":
     main()
