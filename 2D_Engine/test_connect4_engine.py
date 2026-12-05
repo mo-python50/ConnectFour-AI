@@ -1,6 +1,4 @@
-# Copyright (CC) [YEAR] [AUTHOR NAME]
-# CS1360 project, Imam Mohammad ibn Saud Islamic University (see connect4_engine.py).
-"""Unit tests for the Connect Four game engine."""
+
 import random
 import unittest
 
@@ -15,7 +13,6 @@ def play_seq(moves):
 
 
 def perft(g, depth):
-    """Number of positions after exactly `depth` plies (stops at finished games)."""
     if depth == 0 or g.is_terminal():
         return 1
     total = 0
@@ -30,15 +27,15 @@ class TestInitialisation(unittest.TestCase):
     def test_initial_state(self):
         g = ConnectFour()
         self.assertEqual(len(g.board), 6)
-        self.assertTrue(all(len(r) == 7 for r in g.board)) # checks number of rows
-        self.assertTrue(all(v == EMPTY for row in g.grid() for v in row)) # checks if slots are empty
+        self.assertTrue(all(len(r) == 7 for r in g.board)) 
+        self.assertTrue(all(v == EMPTY for row in g.grid() for v in row)) 
         self.assertEqual(g.turn, YELLOW)
-        self.assertEqual(sorted(g.legal_moves()), list(range(7))) # compares initial available columns with a list from 0..6
+        self.assertEqual(sorted(g.legal_moves()), list(range(7))) 
         self.assertFalse(g.is_terminal())
         self.assertIsNone(g.result())
 
 
-    # checks the reset method in engine
+    
     def test_reset(self):
         g = play_seq([3, 3, 4])
         g.reset()
@@ -48,7 +45,7 @@ class TestInitialisation(unittest.TestCase):
 
 
 class TestMoves(unittest.TestCase):
-    # checks if the tokens fall on top of each other
+   
     def test_gravity(self):
         g = play_seq([3, 3, 3])
         self.assertEqual(g.cell(0, 3), YELLOW)
@@ -56,7 +53,7 @@ class TestMoves(unittest.TestCase):
         self.assertEqual(g.cell(2, 3), YELLOW)
         self.assertEqual(g.cell(3, 3), EMPTY)
 
-    # checks taking turns
+   
     def test_turns_alternate(self):
         g = ConnectFour()
         g.play(0)
@@ -64,7 +61,7 @@ class TestMoves(unittest.TestCase):
         g.play(0)
         self.assertEqual(g.turn, YELLOW)
 
-    #checks if the column is full
+    
     def test_full_column_illegal(self):
         g = play_seq([0, 0, 0, 0, 0, 0])
         self.assertFalse(g.is_legal(0))
@@ -73,7 +70,7 @@ class TestMoves(unittest.TestCase):
         with self.assertRaises(ValueError):
             g.play(0)
 
-    # testing out of range numbers
+   
     def test_out_of_range_columns(self):
         g = ConnectFour()
         for bad in (-1, 7, 100):
@@ -81,7 +78,7 @@ class TestMoves(unittest.TestCase):
                 g.play(bad)
         self.assertEqual(g.history, [])
 
-    # testing non integer values which should be false
+    
     def test_non_integer_columns_rejected(self):
         g = ConnectFour()
         for bad in (3.0, "3", None, True, 2.5, [3]):
@@ -90,7 +87,7 @@ class TestMoves(unittest.TestCase):
                 g.play(bad)
         self.assertEqual(g.history, [])
 
-    # testing the undo functions
+    
     def test_undo_restores_state(self):
         g = play_seq([3, 4, 3, 4])
         before = (g.key(), g.turn, list(g.height), list(g.history))
@@ -98,20 +95,20 @@ class TestMoves(unittest.TestCase):
         g.undo()
         self.assertEqual(before, (g.key(), g.turn, g.height, g.history))
 
-    # testing undo on an empty board
+    
     def test_undo_on_empty_game_raises_clear_error(self):
         g = ConnectFour()
         with self.assertRaises(ValueError):
             g.undo()
         g.play(3)
         g.undo()
-        with self.assertRaises(ValueError):   # also after undoing everything
+        with self.assertRaises(ValueError):   
             g.undo()
         self.assertEqual(g.turn, YELLOW)
         self.assertEqual(g.height, [0] * 7)
 
 
-    # tests if the copy function works
+    
     def test_copy_is_independent(self):
         g = play_seq([3, 4])
         h = g.copy()
@@ -122,20 +119,20 @@ class TestMoves(unittest.TestCase):
 
 
 class TestWinDetection(unittest.TestCase):
-    # tests horizontal wins (left to right or righ to left)
+    
     def test_horizontal_win(self):
         g = play_seq([0, 0, 1, 1, 2, 2, 3])
         self.assertEqual(g.winner(), YELLOW)
         self.assertEqual(g.result(), 1)
         self.assertTrue(g.is_terminal())
         self.assertEqual(g.legal_moves(), [])
+        
 
     def test_horizontal_win_by_middle_token(self):
-        # the winning token completes the line in the MIDDLE of it
         g = play_seq([0, 0, 1, 1, 3, 3, 2])
         self.assertEqual(g.winner(), YELLOW)
 
-    # tests vertical wins (top to bottom or bottom to top)
+    
     def test_vertical_win(self):
         g = play_seq([0, 1, 0, 1, 0, 1, 0])
         self.assertEqual(g.winner(), YELLOW)
@@ -160,9 +157,9 @@ class TestWinDetection(unittest.TestCase):
         
     
     def test_no_wrap_around_board_edge(self):
-        # Yellow on bottom row cols 5,6 and cols 0,1: must NOT count as a line
         g = play_seq([5, 3, 6, 3, 0, 3, 1])
         self.assertIsNone(g.winner())
+        
 
     def test_no_moves_after_game_over(self):
         g = play_seq([0, 0, 1, 1, 2, 2, 3])
@@ -171,7 +168,7 @@ class TestWinDetection(unittest.TestCase):
             g.play(4)
         self.assertFalse(g.is_legal(4))
         self.assertEqual(before, (g.key(), g.turn, g.history))
-        g.undo()                       # undoing the winning move reopens the game
+        g.undo()                      
         self.assertFalse(g.is_terminal())
         g.play(3)
         self.assertEqual(g.winner(), YELLOW)
@@ -194,14 +191,14 @@ class TestWinDetection(unittest.TestCase):
 
 
 class TestSearchSupport(unittest.TestCase):
-    # tests perft function by checking the number of possible game positioins matches the expected values at different depths  
+    
     def test_perft_known_values(self):
         g = ConnectFour()
         for depth, expected in ((1, 7), (2, 49), (3, 343), (4, 2401),
-                                (5, 16807), (6, 117649), (7, 823536)):  # 7^7 - 7 vertical wins
+                                (5, 16807), (6, 117649), (7, 823536)):  
             self.assertEqual(perft(g, depth), expected, f"depth {depth}")
 
-    # plays 300 games and verifies that undo restores the board into its initial state
+    
     def test_random_games_consistency(self):
         random.seed(7)
         for _ in range(300):
@@ -219,8 +216,8 @@ class TestDisplay(unittest.TestCase):
     def test_display_shape(self):
         g = play_seq([3, 3])
         text = g.display()
-        lines = text.split("\n") # it divided the board into a list of 8 values using "\n" each string represents one line of the board
-        self.assertEqual(len(lines), 8)           # 6 rows + separator + column numbers
+        lines = text.split("\n") 
+        self.assertEqual(len(lines), 8)           
         self.assertEqual(lines[4], ". . . R . . .")
         self.assertEqual(lines[5], ". . . Y . . .")
         self.assertEqual(lines[7], "0 1 2 3 4 5 6")
